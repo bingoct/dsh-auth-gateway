@@ -20,7 +20,27 @@ const (
 	opRestart = "r"
 	opLogin   = "l"
 	opLogout  = "o"
+	// opEnsure 幂等拉起 dsh；opStop 终止 dsh 且不重建。两者与 opRestart 同规则：
+	// 只认本机，非本机一律 404。
+	opEnsure = "e"
+	opStop   = "t"
 )
+
+// 导出给 CLI：命令行与网关进程不共享内存，只能按同一算法重算当日路径。
+const (
+	OpStatus  = opStatus
+	OpRestart = opRestart
+	OpEnsure  = opEnsure
+	OpStop    = opStop
+)
+
+// InternalPath 返回 passwordHash 对应网关在 now 当日的内部端点路径。
+// 片段按 UTC 日期派生，跨天自动失效，因此 CLI 必须在调用时现算。
+func InternalPath(passwordHash, op string, now time.Time) string {
+	pr := newPathRouter(passwordHash)
+	pr.rotate(now.UTC())
+	return pr.path(op)
+}
 
 // PathRouter 把内部端点路径与每日轮换片段绑定。
 // 片段由 HMAC(secret, UTC 日期) 派生，无需下发、无需状态；跨天自动切换。

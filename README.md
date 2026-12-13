@@ -5,7 +5,7 @@ dsh 的 Web 网关：**进程管理 + 健康检查 + cookie 维护 + 认证门�
 单二进制、单配置文件，按需拉起 dsh 并替它持有、注入随进程变化的 v1 cookie。
 HTTP / SSE / WebSocket 全协议转发，零外部依赖（Go 标准库）。
 
-可执行文件名为 `dsh-auth-proxy`。
+可执行文件名为 `dsh-auth-gateway`。
 
 ## 特色
 
@@ -26,7 +26,7 @@ HTTP / SSE / WebSocket 全协议转发，零外部依赖（Go 标准库）。
 ## 安装
 
 ```powershell
-go install github.com/bingoct/dsh-auth-gateway/cmd/dsh-auth-proxy@latest
+go install github.com/bingoct/dsh-auth-gateway/cmd/dsh-auth-gateway@latest
 ```
 
 或从源码构建：
@@ -34,7 +34,7 @@ go install github.com/bingoct/dsh-auth-gateway/cmd/dsh-auth-proxy@latest
 ```powershell
 git clone https://github.com/bingoct/dsh-auth-gateway.git
 cd dsh-auth-gateway
-go build -o dsh-auth-proxy.exe .\cmd\dsh-auth-proxy
+go build -o dsh-auth-gateway.exe .\cmd\dsh-auth-gateway
 ```
 
 要求 Go ≥ 1.27，无 CGO 要求（`-race` 需要 cgo 工具链）。
@@ -42,10 +42,10 @@ go build -o dsh-auth-proxy.exe .\cmd\dsh-auth-proxy
 ## 快速开始
 
 ```powershell
-.\dsh-auth-proxy.exe config init      # 生成带注释的 gateway.toml（默认 ~/.dsh/gateway.toml）
+.\dsh-auth-gateway.exe config init      # 生成带注释的 gateway.toml（默认 ~/.dsh/gateway.toml）
 # 编辑 gateway.toml：auth.public_origin 必填（https:// 你的对外地址）
-.\dsh-auth-proxy.exe init             # 创建凭据：设置密码 + 生成 TOTP，打印二维码与 otpauth 链接
-.\dsh-auth-proxy.exe                  # 启动网关，浏览器打开 public_origin
+.\dsh-auth-gateway.exe init             # 创建凭据：设置密码 + 生成 TOTP，打印二维码与 otpauth 链接
+.\dsh-auth-gateway.exe                  # 启动网关，浏览器打开 public_origin
 ```
 
 首次登录后浏览器拿到会话 cookie `dsh_dev`；勾选"长期设备"签发持久票，
@@ -55,17 +55,17 @@ go build -o dsh-auth-proxy.exe .\cmd\dsh-auth-proxy
 ## 命令
 
 ```
-dsh-auth-proxy                      启动网关（等价于 serve，服务包装器用这个）
-dsh-auth-proxy serve                同上，显式写出
-dsh-auth-proxy init                 创建或轮换凭据，打印 otpauth 链接与终端二维码
-dsh-auth-proxy init --password-only 只改密码，保留 TOTP（认证器不用重绑）
-dsh-auth-proxy init --force         全量重置（密码 + TOTP，认证器要重绑）
-dsh-auth-proxy config init          写出带注释的 gateway.toml 模板
-dsh-auth-proxy device list          列已登录设备（别名 ls）
-dsh-auth-proxy device alias --family <id> --name <名字>
+dsh-auth-gateway                      启动网关（等价于 serve，服务包装器用这个）
+dsh-auth-gateway serve                同上，显式写出
+dsh-auth-gateway init                 创建或轮换凭据，打印 otpauth 链接与终端二维码
+dsh-auth-gateway init --password-only 只改密码，保留 TOTP（认证器不用重绑）
+dsh-auth-gateway init --force         全量重置（密码 + TOTP，认证器要重绑）
+dsh-auth-gateway config init          写出带注释的 gateway.toml 模板
+dsh-auth-gateway device list          列已登录设备（别名 ls）
+dsh-auth-gateway device alias --family <id> --name <名字>
                                     给设备起别名（只影响展示；空串清除）
-dsh-auth-proxy device revoke        撤销单台设备（--family）或全部（--all）
-dsh-auth-proxy version              打印版本
+dsh-auth-gateway device revoke        撤销单台设备（--family）或全部（--all）
+dsh-auth-gateway version              打印版本
 ```
 
 ## 请求路径

@@ -1,5 +1,5 @@
 # dsh-gateway 配置示例。
-# 实际配置在 ~/.dsh/gateway.toml；[credentials] 由 `dsh-auth-proxy init` 写入，不要手工编辑。
+# 实际配置在 ~/.dsh/gateway.toml；[credentials] 由 `dsh-auth-gateway init` 写入，不要手工编辑。
 # 环境变量优先于本文件：AUTH_PROXY_HOST / AUTH_PROXY_PORT / AUTH_DSH_* / AUTH_SESSION_DAYS ...
 
 [server]

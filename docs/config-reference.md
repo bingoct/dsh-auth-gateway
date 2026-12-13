@@ -1,12 +1,12 @@
-# dsh-auth-proxy 配置参数参考
+# dsh-auth-gateway 配置参数参考
 
 配置文件默认路径：`~/.dsh/gateway.toml`（Windows: `%USERPROFILE%\.dsh\gateway.toml`）。
 可用 `--config <path>` 或环境变量 `AUTH_CONFIG_FILE` 指定其他路径。
 
 合并优先级（高 → 低）：**命令行 flag > 环境变量 > 配置文件 > 内置默认值**。
-`[credentials]` 段由 `dsh-auth-proxy init` 写入，运行时只读，不要手工编辑。
+`[credentials]` 段由 `dsh-auth-gateway init` 写入，运行时只读，不要手工编辑。
 
-模板：仓库根的 `config.example.toml`，或用 `dsh-auth-proxy config init` 自动生成。
+模板：仓库根的 `config.example.toml`，或用 `dsh-auth-gateway config init` 自动生成。
 
 ## [server]
 
@@ -97,16 +97,16 @@
 
 | 命令 | 作用 |
 |---|---|
-| `dsh-auth-proxy`（无子命令） | 启动网关，等价于 `serve`。服务包装器用这个。 |
-| `dsh-auth-proxy serve` | 同上，显式写出。 |
-| `dsh-auth-proxy --config <p> --public-origin <url>` | 指定配置与对外地址启动（两者都是持久 flag，对子命令同样生效）。 |
-| `dsh-auth-proxy init` | 首次创建凭据：交互读密码（隐藏回显）+ 二次确认 + 生成 TOTP + 打印二维码和链接。凭据已存在时拒绝。 |
-| `dsh-auth-proxy init --password-stdin` | 从 stdin 读一行密码（不回显、不进 shell 历史、无二次确认），供脚本使用。 |
-| `dsh-auth-proxy init --force` | 全量重置：新密码 + 新 TOTP，认证器要重绑。 |
-| `dsh-auth-proxy init --password-only` | 只改密码、保留 TOTP，认证器不用动；旧会话全部失效。 |
-| `dsh-auth-proxy config init` | 写出行内嵌的带注释模板；已存在则拒绝，`--force` 覆盖。 |
-| `dsh-auth-proxy device list`（别名 `ls`） | 列出有效设备：family 短 ID / 别名或设备名 / IP 段 / 临时或持久 / 最近活动。 |
-| `dsh-auth-proxy device alias --family <id> --name <名字>` | 给设备起别名，只影响展示。`--name ""` 清除。family 用前 10 位短 ID 即可。 |
-| `dsh-auth-proxy device revoke --family <id>` | 踢掉单台设备（撤销整条 family）。 |
-| `dsh-auth-proxy device revoke --all` | 所有设备下线，无需改密码。 |
-| `dsh-auth-proxy version` / `--version` | 打印干净的 SemVer 版本号。 |
+| `dsh-auth-gateway`（无子命令） | 启动网关，等价于 `serve`。服务包装器用这个。 |
+| `dsh-auth-gateway serve` | 同上，显式写出。 |
+| `dsh-auth-gateway --config <p> --public-origin <url>` | 指定配置与对外地址启动（两者都是持久 flag，对子命令同样生效）。 |
+| `dsh-auth-gateway init` | 首次创建凭据：交互读密码（隐藏回显）+ 二次确认 + 生成 TOTP + 打印二维码和链接。凭据已存在时拒绝。 |
+| `dsh-auth-gateway init --password-stdin` | 从 stdin 读一行密码（不回显、不进 shell 历史、无二次确认），供脚本使用。 |
+| `dsh-auth-gateway init --force` | 全量重置：新密码 + 新 TOTP，认证器要重绑。 |
+| `dsh-auth-gateway init --password-only` | 只改密码、保留 TOTP，认证器不用动；旧会话全部失效。 |
+| `dsh-auth-gateway config init` | 写出行内嵌的带注释模板；已存在则拒绝，`--force` 覆盖。 |
+| `dsh-auth-gateway device list`（别名 `ls`） | 列出有效设备：family 短 ID / 别名或设备名 / IP 段 / 临时或持久 / 最近活动。 |
+| `dsh-auth-gateway device alias --family <id> --name <名字>` | 给设备起别名，只影响展示。`--name ""` 清除。family 用前 10 位短 ID 即可。 |
+| `dsh-auth-gateway device revoke --family <id>` | 踢掉单台设备（撤销整条 family）。 |
+| `dsh-auth-gateway device revoke --all` | 所有设备下线，无需改密码。 |
+| `dsh-auth-gateway version` / `--version` | 打印干净的 SemVer 版本号。 |

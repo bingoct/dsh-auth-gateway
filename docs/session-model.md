@@ -322,7 +322,7 @@ type Tunnel struct {
 
 ```
 终端                                网关
-  │ dsh-auth-proxy revoke --family 9f3a │
+  │ dsh-auth-gateway revoke --family 9f3a │
   │── 从 sessions.json 删记录 ──────────│
   │                                     │ reconcile 每 2s：
   │                                     │   mtime 变 → 重载 → 得到活 family 集合

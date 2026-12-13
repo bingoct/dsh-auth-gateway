@@ -24,14 +24,13 @@ func newRootCmd() *cobra.Command {
 	var configPath, publicOrigin string
 
 	root := &cobra.Command{
-		Use:           "dsh-auth-proxy",
+		Use:           "dsh-auth-gateway",
 		Short:         "dsh web gateway: supervisor, cookie broker and auth gate",
 		Version:       version,
 		SilenceUsage:  true, // 运行时错误不该再打一遍 usage
 		SilenceErrors: false,
 		Args:          cobra.NoArgs,
-		// 不带子命令时等价于 serve：保留 `dsh-auth-proxy` 直接启动的习惯，
-		// 服务包装器（WinSW）也不必改参数。
+		// 不带子命令时等价于 serve：计划任务启动器直接跑裸命令，不带子命令。
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runGateway(configPath, publicOrigin)
 		},
@@ -43,6 +42,7 @@ func newRootCmd() *cobra.Command {
 	root.AddCommand(newInitCmd(&configPath))
 	root.AddCommand(newConfigCmd(&configPath))
 	root.AddCommand(newDeviceCmd(&configPath))
+	root.AddCommand(newDshCmd(&configPath, &publicOrigin))
 	root.AddCommand(newVersionCmd())
 
 	return root
@@ -54,7 +54,7 @@ func newVersionCmd() *cobra.Command {
 		Short: "print the version",
 		Args:  cobra.NoArgs,
 		Run: func(cmd *cobra.Command, args []string) {
-			fmt.Fprintf(cmd.OutOrStdout(), "dsh-auth-proxy version %s\n", version)
+			fmt.Fprintf(cmd.OutOrStdout(), "dsh-auth-gateway version %s\n", version)
 		},
 	}
 }

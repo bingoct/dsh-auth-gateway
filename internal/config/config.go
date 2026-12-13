@@ -12,7 +12,7 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
-// Credentials 对应 gateway.toml 的 [credentials]，由 `dsh-auth-proxy init` 写入，运行时只读。
+// Credentials 对应 gateway.toml 的 [credentials]，由 `dsh-auth-gateway init` 写入，运行时只读。
 type Credentials struct {
 	Version           int    `toml:"version"`
 	CreatedAt         string `toml:"created_at"`
@@ -33,19 +33,20 @@ type Config struct {
 	ListenAddrs []string
 	ListenPort  int
 
-	DshHost      string
-	DshPort      int
-	DshProfile   string
-	DshCwd       string
-	DshBin       string
-	NodeBin      string
-	DshExtraArgs []string
-	DshReadyMS   int64
-	EnsureWaitMS int64
-	DshIdleReap  bool
-	DshIdleMin   int
-	DshAttach    bool
-	DshTokenFile string
+	DshHost        string
+	DshPort        int
+	DshProfile     string
+	DshCwd         string
+	DshBin         string
+	NodeBin        string
+	DshExtraArgs   []string
+	DshPathPrepend []string
+	DshReadyMS     int64
+	EnsureWaitMS   int64
+	DshIdleReap    bool
+	DshIdleMin     int
+	DshAttach      bool
+	DshTokenFile   string
 
 	SessionDays       int
 	SessionAbsMaxDays int
@@ -102,19 +103,20 @@ type fileServer struct {
 }
 
 type fileDsh struct {
-	Host       *string  `toml:"host"`
-	Port       *int     `toml:"port"`
-	Profile    *string  `toml:"profile"`
-	Cwd        *string  `toml:"cwd"`
-	Bin        *string  `toml:"bin"`
-	NodeBin    *string  `toml:"node_bin"`
-	ExtraArgs  []string `toml:"extra_args"`
-	ReadyMS    *int64   `toml:"ready_ms"`
-	EnsureWait *int64   `toml:"ensure_wait_ms"`
-	IdleReap   *bool    `toml:"idle_reap"`
-	IdleMin    *int     `toml:"idle_min"`
-	Attach     *bool    `toml:"attach"`
-	TokenFile  *string  `toml:"token_file"`
+	Host        *string  `toml:"host"`
+	Port        *int     `toml:"port"`
+	Profile     *string  `toml:"profile"`
+	Cwd         *string  `toml:"cwd"`
+	Bin         *string  `toml:"bin"`
+	NodeBin     *string  `toml:"node_bin"`
+	ExtraArgs   []string `toml:"extra_args"`
+	PathPrepend []string `toml:"path_prepend"`
+	ReadyMS     *int64   `toml:"ready_ms"`
+	EnsureWait  *int64   `toml:"ensure_wait_ms"`
+	IdleReap    *bool    `toml:"idle_reap"`
+	IdleMin     *int     `toml:"idle_min"`
+	Attach      *bool    `toml:"attach"`
+	TokenFile   *string  `toml:"token_file"`
 }
 
 type fileAuth struct {
@@ -340,13 +342,14 @@ func LoadConfigWithPublicOrigin(explicit, cliPublicOrigin string) (*Config, erro
 			filepath.Join(up, "WorkBuddy", "dsh")),
 		DshBin: pickStr("DSH_BIN", fc.Dsh.Bin,
 			filepath.Join(up, "scoop", "apps", "dsh", "current", "lib", "bin.js")),
-		NodeBin:      pickStr("AUTH_NODE_BIN", fc.Dsh.NodeBin, defaultNodeBin()),
-		DshExtraArgs: pickList("AUTH_DSH_EXTRA_ARGS", fc.Dsh.ExtraArgs),
-		DshReadyMS:   pickInt64("AUTH_DSH_READY_MS", fc.Dsh.ReadyMS, 90000),
-		EnsureWaitMS: pickInt64("AUTH_GATEWAY_ENSURE_WAIT_MS", fc.Dsh.EnsureWait, 20000),
-		DshIdleReap:  pickBool("AUTH_DSH_IDLE_REAP", fc.Dsh.IdleReap),
-		DshIdleMin:   pickInt("AUTH_DSH_IDLE_MIN", fc.Dsh.IdleMin, 30),
-		DshAttach:    pickBool("AUTH_DSH_ATTACH", fc.Dsh.Attach),
+		NodeBin:        pickStr("AUTH_NODE_BIN", fc.Dsh.NodeBin, defaultNodeBin()),
+		DshExtraArgs:   pickList("AUTH_DSH_EXTRA_ARGS", fc.Dsh.ExtraArgs),
+		DshPathPrepend: pickList("AUTH_DSH_PATH_PREPEND", fc.Dsh.PathPrepend),
+		DshReadyMS:     pickInt64("AUTH_DSH_READY_MS", fc.Dsh.ReadyMS, 90000),
+		EnsureWaitMS:   pickInt64("AUTH_GATEWAY_ENSURE_WAIT_MS", fc.Dsh.EnsureWait, 20000),
+		DshIdleReap:    pickBool("AUTH_DSH_IDLE_REAP", fc.Dsh.IdleReap),
+		DshIdleMin:     pickInt("AUTH_DSH_IDLE_MIN", fc.Dsh.IdleMin, 30),
+		DshAttach:      pickBool("AUTH_DSH_ATTACH", fc.Dsh.Attach),
 		DshTokenFile: pickStr("AUTH_DSH_TOKEN_FILE", fc.Dsh.TokenFile,
 			filepath.Join(dshHome(), "dsh-url.txt")),
 

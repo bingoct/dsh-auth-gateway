@@ -227,6 +227,10 @@ func (s *Supervisor) spawn() (out *Runtime, rerr error) {
 	cmd := exec.Command(s.cfg.NodeBin, args...)
 	cmd.Dir = s.cfg.DshCwd
 	cmd.Env = append(envWithout(os.Environ(), "NODE_OPTIONS"), "DSH_HOME="+s.cfg.Home)
+	if len(s.cfg.DshPathPrepend) > 0 {
+		cmd.Env = envPrependPath(cmd.Env, s.cfg.DshPathPrepend)
+		s.logf("[supervisor] path_prepend: %s", strings.Join(s.cfg.DshPathPrepend, "; "))
+	}
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -569,6 +573,27 @@ func envWithout(env []string, key string) []string {
 			continue
 		}
 		out = append(out, e)
+	}
+	return out
+}
+
+// envPrependPath 把 dirs 顶到环境块 PATH 最前。Windows 的 PATH 从左到右解析，
+// 前置目录压过 System32 里的同名占位符（如 WSL 的 bash.exe）。
+// 键名大小写不敏感（Windows 语义）；没有 PATH 项时新建一项。
+func envPrependPath(env []string, dirs []string) []string {
+	pre := strings.Join(dirs, string(os.PathListSeparator))
+	out := make([]string, 0, len(env))
+	found := false
+	for _, e := range env {
+		if i := strings.IndexByte(e, '='); i > 0 && strings.EqualFold(e[:i], "PATH") {
+			out = append(out, e[:i]+"="+pre+string(os.PathListSeparator)+e[i+1:])
+			found = true
+			continue
+		}
+		out = append(out, e)
+	}
+	if !found {
+		out = append(out, "PATH="+pre)
 	}
 	return out
 }

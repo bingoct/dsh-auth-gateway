@@ -9,11 +9,11 @@ Traefik）正在跑的公网拓扑，用来解释清楚每一跳为什么存在�
 ## 形态一：前台直接运行
 
 ```powershell
-go build -trimpath -o dsh-auth-proxy.exe ./cmd/dsh-auth-proxy
-.\dsh-auth-proxy.exe config init     # 生成 ~/.dsh/gateway.toml
+go build -trimpath -o dsh-auth-gateway.exe ./cmd/dsh-auth-gateway
+.\dsh-auth-gateway.exe config init     # 生成 ~/.dsh/gateway.toml
 # 改 auth.public_origin 与 server.listen_host
-.\dsh-auth-proxy.exe init            # 建凭据，扫二维码绑认证器
-.\dsh-auth-proxy.exe                 # 启动
+.\dsh-auth-gateway.exe init            # 建凭据，扫二维码绑认证器
+.\dsh-auth-gateway.exe                 # 启动
 ```
 
 要求：
@@ -48,7 +48,7 @@ gost 那边相反，无状态、不碰用户目录，所以用 WinSW 跑 LocalSy
 
 ### 安装顺序
 
-1. `deploy.ps1`：`go build` → 打包 → 以 Scoop 应用 `dsh-auth-proxy` 安装（应用名与 exe 名不变，
+1. `deploy.ps1`：`go build` → 打包 → 以 Scoop 应用 `dsh-auth-gateway` 安装（应用名与 exe 名不变，
    PATH shim 与既有快捷方式不用改）。
 2. `install-services.ps1 install`：只装 gost-8443；顺带把历史遗留的同名 Windows 服务卸掉。
 3. `install-task.ps1`：注册计划任务（需要管理员）。它会先停掉同名服务与残留进程，
@@ -56,12 +56,12 @@ gost 那边相反，无状态、不碰用户目录，所以用 WinSW 跑 LocalSy
 
 ### 升级与回滚
 
-`deploy.ps1` 检测到网关进程在跑会直接拒绝（`dsh-auth-proxy is running`）。正确顺序：
+`deploy.ps1` 检测到网关进程在跑会直接拒绝（`dsh-auth-gateway is running`）。正确顺序：
 
 ```powershell
-Stop-ScheduledTask -TaskName dsh-auth-proxy
+Stop-ScheduledTask -TaskName dsh-auth-gateway
 pwsh -File scripts\deploy.ps1
-Start-ScheduledTask -TaskName dsh-auth-proxy
+Start-ScheduledTask -TaskName dsh-auth-gateway
 ```
 
 回滚就是把 manifest 的 `version` / `url` / `hash` 指回上一版 zip，重跑 `install`。
@@ -81,7 +81,7 @@ Windows wslrelay  127.0.0.1:443 → WSL
 Traefik (WSL 容器, 443)  ── 采信 PROXY 头、TLS、Host 路由
   │  http → win.local:33080
   ▼
-dsh-auth-proxy  127.0.0.1:33080 + <vEthernet 地址>:33080
+dsh-auth-gateway  127.0.0.1:33080 + <vEthernet 地址>:33080
   │  spawn / 转发
   ▼
 dsh（端口由系统分配，网关从启动输出里解析）
@@ -163,5 +163,5 @@ local_cidrs = "127.0.0.0/8,::1/128"
 2. 外部拨测 `https://<域名>/` —— 证书是否正常。证书错说明 PROXY 头没被正确采信或没写。
 3. 看 Traefik 日志里的来源地址 —— 是真实公网 IP 还是 `172.x.x.1`。后者说明 PROXY 头没到。
 4. `curl -s http://127.0.0.1:33080/` —— 网关自身是否活着（本机来源免认证）。
-5. `dsh-auth-proxy device list` —— 登录是否落到台账、IP 段是否符合预期。
+5. `dsh-auth-gateway device list` —— 登录是否落到台账、IP 段是否符合预期。
 6. 网关日志里的 `[gateway] listening on ...` —— 实际绑定了哪些地址。

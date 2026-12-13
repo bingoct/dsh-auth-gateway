@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -120,5 +121,29 @@ func TestEnsureBackoffAfterFailure(t *testing.T) {
 	}
 	if st := sup.Status(0); st.LastError == "" {
 		t.Fatal("status should carry last error")
+	}
+}
+
+func TestEnvPrependPath(t *testing.T) {
+	env := []string{"HOME=/x", "Path=C:\\Windows\\System32;C:\\Windows", "Z=1"}
+	got := envPrependPath(env, []string{"C:\\niubash", "C:\\pwsh"})
+	var path string
+	for _, e := range got {
+		if i := strings.IndexByte(e, '='); i > 0 && strings.EqualFold(e[:i], "PATH") {
+			path = e
+		}
+	}
+	want := "Path=C:\\niubash;C:\\pwsh;C:\\Windows\\System32;C:\\Windows"
+	if path != want {
+		t.Fatalf("got %q want %q", path, want)
+	}
+	// 无 PATH 项时新建一项
+	got2 := envPrependPath([]string{"A=1"}, []string{"C:\\x"})
+	if got2[len(got2)-1] != "PATH=C:\\x" {
+		t.Fatalf("no-PATH case: %v", got2)
+	}
+	// 不修改入参切片内容
+	if env[1] != "Path=C:\\Windows\\System32;C:\\Windows" {
+		t.Fatalf("input mutated: %v", env)
 	}
 }

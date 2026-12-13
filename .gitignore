@@ -1,5 +1,5 @@
 # 构建产物
-/dsh-auth-proxy.exe
+/dsh-auth-gateway.exe
 dsh-gateway.exe
 *.exe
 *.zip

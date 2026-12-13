@@ -46,7 +46,7 @@ func runDeviceList(configPath string) error {
 			padRight(shortID(d.FamilyID), 14), padRight(name, 26), padRight(d.IP, 26),
 			padRight(kind, 8), d.LastSeen.Local().Format("01-02 15:04"))
 	}
-	fmt.Fprintf(os.Stderr, "\n共 %d 台。起别名: dsh-auth-proxy device alias --family <FAMILY> --name <名字>\n撤销单台: dsh-auth-proxy device revoke --family <FAMILY>\n", len(devices))
+	fmt.Fprintf(os.Stderr, "\n共 %d 台。起别名: dsh-auth-gateway device alias --family <FAMILY> --name <名字>\n撤销单台: dsh-auth-gateway device revoke --family <FAMILY>\n", len(devices))
 	return nil
 }
 
@@ -135,7 +135,7 @@ func newDeviceCmd(configPath *string) *cobra.Command {
 		Use:   "device",
 		Short: "manage signed-in devices",
 		// 不加 "devices" 别名：名词和动作不是一个东西。`devices` 是列设备的
-		// 旧称，已经废弃；把它挂成别名会让 `dsh-auth-proxy devices` 打印帮助
+		// 旧称，已经废弃；把它挂成别名会让 `dsh-auth-gateway devices` 打印帮助
 		// 而不是报错，脚本会静默失效。
 		Args: cobra.NoArgs,
 	}

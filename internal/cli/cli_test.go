@@ -57,7 +57,7 @@ func TestInitFlagParsing(t *testing.T) {
 	}
 }
 
-// 版本输出统一用 dsh-auth-proxy 这个名字，不再出现 dsh-gateway 的旧称。
+// 版本输出统一用发行名 dsh-auth-gateway，与 Go module 一致。
 func TestVersionOutput(t *testing.T) {
 	root := newRootCmd()
 	var out bytes.Buffer
@@ -67,7 +67,7 @@ func TestVersionOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := out.String()
-	if !strings.Contains(got, "dsh-auth-proxy") {
+	if !strings.Contains(got, "dsh-auth-gateway") {
 		t.Fatalf("version output must use the shipped name: %q", got)
 	}
 	if strings.Contains(got, "dsh-gateway") {
@@ -123,5 +123,24 @@ func TestEmbeddedTemplateMatchesRoot(t *testing.T) {
 	}
 	if string(want) != configTemplate {
 		t.Fatal("config.example.toml 与 internal/cli/config.example.toml 不一致")
+	}
+}
+
+// 生命周期子命令必须挂在 `dsh` 名词下：状态/拉起/停止/重启都是对同一个对象。
+func TestDshCmdParsing(t *testing.T) {
+	root := newRootCmd()
+	dshCmd, _, err := root.Find([]string{"dsh"})
+	if err != nil || dshCmd == nil {
+		t.Fatalf("dsh subcommand missing: %v", err)
+	}
+	for _, sub := range []string{"status", "start", "stop", "restart"} {
+		if _, _, err := root.Find([]string{"dsh", sub}); err != nil {
+			t.Fatalf("dsh %s missing: %v", sub, err)
+		}
+	}
+	for _, flag := range []string{"addr", "json"} {
+		if dshCmd.PersistentFlags().Lookup(flag) == nil {
+			t.Fatalf("dsh must have --%s flag", flag)
+		}
 	}
 }

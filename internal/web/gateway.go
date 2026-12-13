@@ -112,6 +112,12 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case opRestart:
 			g.handleRestart(w, r, ip, isLocal)
 			return
+		case opEnsure:
+			g.handleEnsure(w, r, ip, isLocal)
+			return
+		case opStop:
+			g.handleStop(w, r, ip, isLocal)
+			return
 		case opLogin, opLogout:
 			// 认证关闭时留着登录页就是公网上一张能被扫描到的死探针，
 			// 既泄露实现又能回答"密码对不对"。直接 404。
@@ -349,6 +355,79 @@ func (g *Gateway) handleStatus(w http.ResponseWriter, r *http.Request, ip net.IP
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	_ = json.NewEncoder(w).Encode(g.supervisor.Status(g.Active()))
+}
+
+// writeStatusJSON 统一状态响应：成功恒 200，拉起失败用 502，并把原因放在 error 字段。
+// 调用方（CLI）要读的是 supervisor 状态本身，HTTP 码只表示这次动作是否成功。
+func (g *Gateway) writeStatusJSON(w http.ResponseWriter, cause error) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	payload := struct {
+		supervisor.Status
+		Error string `json:"error,omitempty"`
+	}{Status: g.supervisor.Status(g.Active())}
+	if cause != nil {
+		payload.Error = cause.Error()
+		w.WriteHeader(http.StatusBadGateway)
+	}
+	_ = json.NewEncoder(w).Encode(payload)
+}
+
+// handleEnsure 幂等拉起 dsh 并等到就绪：已在运行时立即返回，正在拉起时共享同一次拉起。
+// 与 restart/stop 同规则：只认本机（local_cidrs），非本机一律 404；attach 模式拒绝。
+func (g *Gateway) handleEnsure(w http.ResponseWriter, r *http.Request, ip net.IP, isLocal bool) {
+	if !isLocal {
+		http.NotFound(w, r)
+		return
+	}
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if g.cfg.DshAttach {
+		http.Error(w, "attach mode does not own dsh", http.StatusConflict)
+		return
+	}
+
+	timeout := time.Duration(g.cfg.DshReadyMS+g.cfg.EnsureWaitMS) * time.Millisecond
+	if timeout <= 0 {
+		timeout = 110 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), timeout)
+	defer cancel()
+
+	g.logf("[gate] ensure requested from %s (state=%s)", ip, g.supervisor.State())
+	_, err := g.supervisor.Ensure(ctx)
+	g.writeStatusJSON(w, err)
+}
+
+// handleStop 终止 dsh 且不重建。下一个请求仍会按需拉起，所以语义是
+// "清掉内存里的旧实例"，不是关服务。只认本机；attach 模式拒绝。
+func (g *Gateway) handleStop(w http.ResponseWriter, r *http.Request, ip net.IP, isLocal bool) {
+	if !isLocal {
+		http.NotFound(w, r)
+		return
+	}
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if g.cfg.DshAttach {
+		http.Error(w, "attach mode does not own dsh", http.StatusConflict)
+		return
+	}
+
+	wasRunning := g.supervisor.State() == supervisor.StateRunning
+	g.logf("[gate] stop requested from %s (state=%s)", ip, g.supervisor.State())
+	g.supervisor.Shutdown()
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(struct {
+		Ok         bool   `json:"ok"`
+		WasRunning bool   `json:"was_running"`
+		State      string `json:"state"`
+	}{Ok: true, WasRunning: wasRunning, State: g.supervisor.State().String()})
 }
 
 // handleRestart 终止当前 dsh 实例；下一个请求会重新拉起。

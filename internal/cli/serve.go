@@ -24,7 +24,7 @@ func runGateway(configPath, publicOrigin string) error {
 		return fmt.Errorf("[config] %w", err)
 	}
 	if err := cfg.Credentials.Validate(); err != nil {
-		return fmt.Errorf("[config] %w (run `dsh-auth-proxy init`)", err)
+		return fmt.Errorf("[config] %w (run `dsh-auth-gateway init`)", err)
 	}
 
 	logf := func(format string, args ...any) { log.Printf(format, args...) }
