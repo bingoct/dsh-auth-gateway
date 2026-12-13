@@ -8,7 +8,7 @@ import (
 
 // version 是用户可见的干净 SemVer（major.minor.patch）；scoop 的版本号由
 // deploy.ps1 单独算，两者刻意分离，避免二进制里带构建时间戳。
-var version = "0.1.0"
+var version = "0.2.0"
 
 // Execute 构造命令树并执行，返回值交给 main 决定退出码。
 func Execute() error {
