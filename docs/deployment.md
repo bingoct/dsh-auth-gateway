@@ -48,8 +48,10 @@ gost 那边相反，无状态、不碰用户目录，所以用 WinSW 跑 LocalSy
 
 ### 安装顺序
 
-1. `deploy.ps1`：`go build` → 打包 → 以 Scoop 应用 `dsh-auth-gateway` 安装（应用名与 exe 名不变，
-   PATH shim 与既有快捷方式不用改）。
+1. `scripts/deploy.ps1`：`go build` → 打包 → 以 Scoop 应用 `dsh-auth-gateway` 安装（应用名与 exe 名不变，
+   PATH shim 与既有快捷方式不用改）。脚本随仓库分发，不含本机路径：工作区默认取仓库的上一级
+   （`dist/` 与 manifest 都落在那里），Scoop 根取 `$env:SCOOP`，全部可用 `-Workspace` / `-AppName` /
+   `-ReleaseVer` 覆盖；`-DryRun` 只打印解析出的路径，不构建不安装。
 2. `install-services.ps1 install`：只装 gost-8443；顺带把历史遗留的同名 Windows 服务卸掉。
 3. `install-task.ps1`：注册计划任务（需要管理员）。它会先停掉同名服务与残留进程，
    避免两个实例抢 33080。
